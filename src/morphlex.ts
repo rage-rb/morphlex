@@ -3480,14 +3480,11 @@ class Morph {
 		return false
 	}
 
-	// Whether the live element can be morphed into the element with its key inside `target`, which holds one,
-	// and moved there. The target element comes from the index built before the morph, so this doesn't rescan the
-	// target's descendants. `select` is the live select that `target` ends up in.
-	#canMoveInto(live: Element, target: Element, select: HTMLSelectElement | null): boolean {
-		const key = this.#keyOf(live)
-		const element = key === null ? undefined : this.#targetElementsByKey.get(key)
-		if (!element || !contains(target, element)) return false
-
+	// Whether the live element can be morphed into the element with `key` inside `target` and moved there. The caller
+	// has established that `target` holds the key. The target element comes from the index built before the morph, so
+	// this doesn't rescan the target's descendants. `select` is the live select that `target` ends up in.
+	#canMoveInto(key: string, live: Element, target: Element, select: HTMLSelectElement | null): boolean {
+		const element = this.#targetElementsByKey.get(key)!
 		const innerSelect = selectOf(element)
 		return (
 			this.#canMorphElementInPlace(live, element) &&
@@ -3519,7 +3516,7 @@ class Morph {
 				key !== null &&
 				this.#movableElement(key) === ancestor &&
 				keys.includes(key) &&
-				this.#canMoveInto(ancestor, target, select)
+				this.#canMoveInto(key, ancestor, target, select)
 			)
 				return true
 		}
@@ -3548,7 +3545,9 @@ class Morph {
 		const key = this.#keyOf(element)
 		if (key === null || this.#movableElement(key) !== element) return undefined
 		const move = this.#movesByTargetKey.get(key)
-		return move && this.#claimedElements.has(move.live) && this.#canMoveInto(element, move.target, move.select) ? move : undefined
+		return move && this.#claimedElements.has(move.live) && this.#canMoveInto(key, element, move.target, move.select)
+			? move
+			: undefined
 	}
 
 	// A new node can hold targets for live elements elsewhere. Claim each live element, leaving a
